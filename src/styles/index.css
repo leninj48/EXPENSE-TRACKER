@@ -1,0 +1,373 @@
+/* ============================================================
+   Global Styles — Expense Tracker
+   Design System: CSS Variables + Tailwind base overrides
+   ============================================================ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Google Fonts are loaded via <link> in index.html ── */
+
+/* ── CSS Custom Properties (Design Tokens) ── */
+:root {
+  /* Brand */
+  --color-primary:        #7152f3;
+  --color-primary-light:  #a855f7;
+  --color-primary-dark:   #5029c7;
+
+  /* Semantic */
+  --color-income:  #10b981;
+  --color-expense: #f43f5e;
+  --color-warning: #f59e0b;
+
+  /* Surface (Light Mode) */
+  --bg-app:       #f1f5f9;
+  --bg-card:      #ffffff;
+  --bg-card-2:    #f8fafc;
+  --bg-nav:       #ffffff;
+  --bg-input:     #f8fafc;
+
+  /* Text (Light Mode) */
+  --text-primary:   #0f172a;
+  --text-secondary: #475569;
+  --text-muted:     #94a3b8;
+  --text-inverse:   #ffffff;
+
+  /* Border */
+  --border-color:   #e2e8f0;
+  --border-focus:   #7152f3;
+
+  /* Shadows */
+  --shadow-card: 0 2px 12px 0 rgba(0,0,0,0.08);
+  --shadow-nav:  0 -2px 20px 0 rgba(0,0,0,0.08);
+  --shadow-fab:  0 6px 24px 0 rgba(113,82,243,0.45);
+
+  /* Sizing */
+  --bottom-nav-height: 4rem;
+  --radius-card:       1rem;
+  --radius-btn:        0.75rem;
+}
+
+/* ── Dark Mode Tokens ── */
+.dark {
+  --bg-app:       #080e1c;
+  --bg-card:      #0f172a;
+  --bg-card-2:    #172033;
+  --bg-nav:       #0f172a;
+  --bg-input:     #1e293b;
+
+  --text-primary:   #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted:     #475569;
+  --text-inverse:   #0f172a;
+
+  --border-color:   #1e293b;
+  --border-focus:   #7152f3;
+
+  --shadow-card: 0 2px 12px 0 rgba(0,0,0,0.5);
+  --shadow-nav:  0 -2px 20px 0 rgba(0,0,0,0.5);
+}
+
+/* ── Base Reset & Global ── */
+@layer base {
+  *, *::before, *::after {
+    @apply box-border;
+  }
+
+  html {
+    @apply scroll-smooth;
+    -webkit-tap-highlight-color: transparent; /* Remove tap flash on mobile */
+  }
+
+  body {
+    @apply font-sans antialiased;
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    /* Allow proper iOS scrolling */
+    -webkit-overflow-scrolling: touch;
+    overflow-x: hidden;
+  }
+
+  /* Scrollbar styling (desktop) */
+  ::-webkit-scrollbar       { @apply w-1.5; }
+  ::-webkit-scrollbar-track { background: var(--bg-app); }
+  ::-webkit-scrollbar-thumb { background: var(--border-color); @apply rounded-full; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+  /* Input autofill override */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0px 1000px var(--bg-input) inset;
+    -webkit-text-fill-color: var(--text-primary);
+    transition: background-color 5000s ease-in-out 0s;
+  }
+
+  /* Focus visible ring */
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary-500 ring-offset-2 ring-offset-transparent;
+  }
+}
+
+/* ── Component Layer — Reusable Utility Classes ── */
+@layer components {
+
+  /* ── Cards ── */
+  .card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    @apply p-4 transition-shadow duration-200;
+  }
+  .card:hover { box-shadow: 0 4px 24px 0 rgba(0,0,0,0.12); }
+  .dark .card:hover { box-shadow: 0 4px 24px 0 rgba(0,0,0,0.5); }
+
+  .card-2 {
+    background-color: var(--bg-card-2);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-card);
+    @apply p-4;
+  }
+
+  /* Gradient accent cards */
+  .card-primary {
+    background: linear-gradient(135deg, #7152f3 0%, #a855f7 100%);
+    @apply rounded-2xl p-4 text-white shadow-primary;
+  }
+  .card-success {
+    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    @apply rounded-2xl p-4 text-white shadow-success;
+  }
+  .card-danger {
+    background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
+    @apply rounded-2xl p-4 text-white shadow-danger;
+  }
+  .card-warning {
+    background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+    @apply rounded-2xl p-4 text-white shadow-[0_4px_20px_rgba(245,158,11,0.3)];
+  }
+
+  /* ── Buttons ── */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 font-semibold text-sm
+           transition-all duration-200 active:scale-95 select-none cursor-pointer
+           disabled:opacity-50 disabled:cursor-not-allowed;
+    border-radius: var(--radius-btn);
+  }
+  .btn-sm  { @apply px-3 py-1.5 text-xs; }
+  .btn-md  { @apply px-4 py-2.5; }
+  .btn-lg  { @apply px-5 py-3 text-base; }
+  .btn-xl  { @apply px-6 py-3.5 text-base w-full; }
+
+  .btn-primary {
+    @apply btn btn-md bg-primary-500 text-white hover:bg-primary-600
+           shadow-primary hover:shadow-lg;
+  }
+  .btn-success {
+    @apply btn btn-md bg-success-500 text-white hover:bg-success-600
+           shadow-success hover:shadow-lg;
+  }
+  .btn-danger {
+    @apply btn btn-md bg-danger-500 text-white hover:bg-danger-600
+           shadow-danger hover:shadow-lg;
+  }
+  .btn-outline {
+    @apply btn btn-md border-2 hover:bg-primary-50 dark:hover:bg-primary-950;
+    border-color: var(--border-color);
+    color: var(--text-primary);
+  }
+  .btn-ghost {
+    @apply btn btn-md hover:bg-surface-100 dark:hover:bg-surface-800;
+    color: var(--text-secondary);
+  }
+  .btn-icon {
+    @apply btn p-2.5 rounded-xl;
+    color: var(--text-secondary);
+  }
+  .btn-icon:hover { background-color: var(--border-color); }
+
+  /* ── Form Inputs ── */
+  .input {
+    @apply w-full px-4 py-3 text-sm font-medium rounded-xl
+           transition-all duration-200 outline-none;
+    background-color: var(--bg-input);
+    border: 2px solid var(--border-color);
+    color: var(--text-primary);
+  }
+  .input:focus {
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 4px rgba(113, 82, 243, 0.12);
+  }
+  .input::placeholder { color: var(--text-muted); }
+
+  .input-label {
+    @apply block text-xs font-semibold uppercase tracking-wider mb-1.5;
+    color: var(--text-secondary);
+  }
+
+  .input-group { @apply flex flex-col gap-1; }
+
+  .select {
+    @apply input appearance-none cursor-pointer;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 1.25em 1.25em;
+    padding-right: 2.5rem;
+  }
+
+  /* ── Badge / Chip ── */
+  .badge {
+    @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold;
+  }
+  .badge-primary { @apply badge bg-primary-100 text-primary-700 dark:bg-primary-950 dark:text-primary-300; }
+  .badge-success { @apply badge bg-success-100 text-success-700 dark:bg-success-950/30 dark:text-success-400; }
+  .badge-danger  { @apply badge bg-danger-100  text-danger-700  dark:bg-danger-950/30  dark:text-danger-400; }
+  .badge-warning { @apply badge bg-warning-100 text-warning-700 dark:bg-warning-950/30 dark:text-warning-400; }
+  .badge-neutral { @apply badge bg-surface-100 text-surface-600 dark:bg-surface-800 dark:text-surface-300; }
+
+  /* ── Page Layout ── */
+  .page-container {
+    @apply w-full max-w-lg mx-auto px-4 py-4;
+    /* Account for bottom nav + iOS safe area */
+    padding-bottom: calc(var(--bottom-nav-height) + 1.5rem + env(safe-area-inset-bottom));
+  }
+
+  /* ── Section Header ── */
+  .section-title {
+    @apply text-base font-bold mb-3;
+    color: var(--text-primary);
+  }
+  .section-subtitle {
+    @apply text-sm;
+    color: var(--text-muted);
+  }
+
+  /* ── Divider ── */
+  .divider {
+    @apply border-t my-3;
+    border-color: var(--border-color);
+  }
+
+  /* ── Shimmer skeleton ── */
+  .skeleton {
+    @apply rounded-xl animate-pulse;
+    background: linear-gradient(90deg,
+      var(--border-color) 25%,
+      var(--bg-card-2) 50%,
+      var(--border-color) 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.5s ease-in-out infinite;
+  }
+
+  /* ── Progress Bar ── */
+  .progress-bar-track {
+    @apply w-full h-3 rounded-full overflow-hidden;
+    background-color: var(--border-color);
+  }
+  .progress-bar-fill {
+    @apply h-full rounded-full transition-all duration-700 ease-out;
+  }
+
+  /* ── Tag / Pill ── */
+  .tag {
+    @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold
+           border cursor-pointer transition-all duration-150 select-none;
+    border-color: var(--border-color);
+    color: var(--text-secondary);
+    background: var(--bg-card);
+  }
+  .tag.active, .tag:hover {
+    @apply border-primary-400 text-primary-600 dark:text-primary-400;
+    background-color: rgba(113, 82, 243, 0.08);
+  }
+
+  /* ── Bottom Sheet / Modal overlay ── */
+  .modal-overlay {
+    @apply fixed inset-0 z-50 flex items-end sm:items-center justify-center;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+  }
+  .modal-content {
+    @apply card w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl;
+    @apply animate-slide-up;
+  }
+
+  /* ── FAB (Floating Action Button) ── */
+  .fab {
+    @apply fixed z-40 flex items-center justify-center w-14 h-14 rounded-full
+           bg-gradient-primary text-white transition-all duration-200
+           active:scale-90 hover:scale-105;
+    box-shadow: var(--shadow-fab);
+    bottom: calc(var(--bottom-nav-height) + 1.25rem + env(safe-area-inset-bottom));
+    right: 1.25rem;
+  }
+
+  /* ── Amount Display ── */
+  .amount-income  { color: var(--color-income);  }
+  .amount-expense { color: var(--color-expense); }
+  .amount-neutral { color: var(--text-primary);  }
+
+  /* ── Empty State ── */
+  .empty-state {
+    @apply flex flex-col items-center justify-center py-16 px-6 text-center;
+  }
+
+  /* ── Bottom Nav ── */
+  .bottom-nav {
+    @apply fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around;
+    height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background-color: var(--bg-nav);
+    border-top: 1px solid var(--border-color);
+    box-shadow: var(--shadow-nav);
+  }
+
+  .nav-item {
+    @apply flex flex-col items-center justify-center gap-0.5 flex-1 h-full
+           text-xs font-medium transition-colors duration-200 cursor-pointer;
+    color: var(--text-muted);
+  }
+  .nav-item.active { color: var(--color-primary); }
+}
+
+/* ── Utility Layer ── */
+@layer utilities {
+  /* Safe area helpers */
+  .safe-top    { padding-top:    env(safe-area-inset-top); }
+  .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+
+  /* Gradient text */
+  .text-gradient {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, #7152f3 0%, #a855f7 100%);
+  }
+  .text-gradient-success {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, #059669 0%, #34d399 100%);
+  }
+
+  /* Hide scrollbar but keep functionality */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+
+  /* Glass card effect */
+  .glass {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  /* Animated number display */
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  /* Touch-friendly tap target */
+  .tap-target { @apply min-h-[44px] min-w-[44px]; }
+}
