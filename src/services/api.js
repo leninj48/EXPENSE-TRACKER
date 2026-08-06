@@ -14,12 +14,27 @@
 
 const BASE_URL = import.meta.env.VITE_GOOGLE_SCRIPT_URL || '';
 
-// ── Generic request helpers ───────────────────────────────────
+// ── Offline Sync Helpers ────────────────────────────────────────
+
+const CACHE_PREFIX = 'expense_tracker_cache_';
+const SYNC_QUEUE_KEY = 'expense_tracker_sync_queue';
+
+function getCache(action) {
+  try { return JSON.parse(localStorage.getItem(CACHE_PREFIX + action)); } catch { return null; }
+}
+function setCache(action, data) {
+  localStorage.setItem(CACHE_PREFIX + action, JSON.stringify(data));
+}
+export function getSyncQueue() {
+  try { return JSON.parse(localStorage.getItem(SYNC_QUEUE_KEY)) || []; } catch { return []; }
+}
+function setSyncQueue(queue) {
+  localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(queue));
+  window.dispatchEvent(new CustomEvent('app-sync-queue-updated'));
+}
 
 /**
- * Make a GET request to the Apps Script API.
- * @param {string} action  - The action parameter
- * @param {object} params  - Additional query params
+ * Make a GET request to the Apps Script API, with offline caching.
  */
 async function get(action, params = {}) {
   const url = new URL(BASE_URL);
@@ -30,45 +45,95 @@ async function get(action, params = {}) {
     }
   });
 
-  const res = await fetch(url.toString(), {
-    method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-  });
-
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+  if (!navigator.onLine) {
+    const cached = getCache(action);
+    if (cached) return cached;
+    throw new Error('Offline: No cached data available');
   }
 
-  const json = await res.json();
-  if (!json.success) {
-    throw new Error(json.error || 'Unknown API error');
+  try {
+    const res = await fetch(url.toString(), {
+      method: 'GET',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+    
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error || 'Unknown API error');
+    
+    setCache(action, json.data);
+    return json.data;
+  } catch (err) {
+    const cached = getCache(action);
+    if (cached) return cached;
+    throw err;
   }
-  return json.data;
 }
 
 /**
- * Make a POST request to the Apps Script API.
- * All mutations (add, update, delete) use POST with an action in the body.
- * @param {string} action - The action
- * @param {object} body   - The request body
+ * Make a POST request. If offline, queues the request and returns optimistically.
  */
 async function post(action, body = {}) {
-  const res = await fetch(BASE_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action, ...body }),
-  });
-
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+  const payload = { action, ...body };
+  
+  if (!navigator.onLine) {
+    const queue = getSyncQueue();
+    queue.push(payload);
+    setSyncQueue(queue);
+    return { ...body, id: body.id || 'temp-' + Date.now(), createdAt: new Date().toISOString() };
   }
 
-  const json = await res.json();
-  if (!json.success) {
-    throw new Error(json.error || 'Unknown API error');
+  try {
+    const res = await fetch(BASE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+    const json = await res.json();
+    if (!json.success) throw new Error(json.error || 'Unknown API error');
+    
+    return json.data;
+  } catch (err) {
+    // If fetch fails due to network/CORS, queue it
+    const queue = getSyncQueue();
+    queue.push(payload);
+    setSyncQueue(queue);
+    return { ...body, id: body.id || 'temp-' + Date.now(), createdAt: new Date().toISOString() };
   }
-  return json.data;
 }
+
+/**
+ * Sync the offline queue when back online.
+ */
+export async function syncOfflineQueue() {
+  if (!navigator.onLine) return;
+  const queue = getSyncQueue();
+  if (queue.length === 0) return;
+  
+  let successful = 0;
+  for (const payload of queue) {
+    try {
+      const res = await fetch(BASE_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) successful++;
+      else break;
+    } catch (e) {
+      break; // Stop syncing on network error
+    }
+  }
+  
+  if (successful > 0) {
+    setSyncQueue(queue.slice(successful));
+    window.dispatchEvent(new CustomEvent('app-sync-complete'));
+  }
+}
+
+window.addEventListener('online', syncOfflineQueue);
 
 // ── MOCK MODE — used when VITE_GOOGLE_SCRIPT_URL is not set ──
 // Returns reasonable defaults so the UI is fully testable

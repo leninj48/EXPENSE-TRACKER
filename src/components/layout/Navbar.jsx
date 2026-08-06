@@ -3,7 +3,9 @@
  * Shows page title, back button (on sub-pages), and right actions.
  */
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Moon, Sun, Lock } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { ArrowLeft, Moon, Sun, Lock, CloudOff, RefreshCcw } from 'lucide-react';
+import { getSyncQueue } from '@/services/api';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
 
@@ -30,6 +32,30 @@ export default function Navbar() {
 
   const isSubPage = SUB_PAGES.includes(location.pathname);
   const title = PAGE_TITLES[location.pathname] || 'Expense Tracker';
+
+  const [isOffline, setIsOffline] = useState(!navigator.onLine);
+  const [syncCount, setSyncCount] = useState(0);
+  const [syncing, setSyncing] = useState(false);
+
+  useEffect(() => {
+    setSyncCount(getSyncQueue().length);
+    const handleOnline = () => { setIsOffline(false); setSyncing(true); };
+    const handleOffline = () => { setIsOffline(true); setSyncing(false); };
+    const handleQueue = () => setSyncCount(getSyncQueue().length);
+    const handleSyncComplete = () => { setSyncing(false); setSyncCount(getSyncQueue().length); };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('app-sync-queue-updated', handleQueue);
+    window.addEventListener('app-sync-complete', handleSyncComplete);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('app-sync-queue-updated', handleQueue);
+      window.removeEventListener('app-sync-complete', handleSyncComplete);
+    };
+  }, []);
 
   return (
     <header
@@ -69,6 +95,19 @@ export default function Navbar() {
 
       {/* Right actions */}
       <div className="flex items-center gap-1">
+        {/* Sync Indicator */}
+        {isOffline ? (
+          <div className="flex items-center gap-1 text-danger-500 mr-2" title="Offline">
+            <CloudOff size={16} />
+            {syncCount > 0 && <span className="text-xs font-bold">{syncCount}</span>}
+          </div>
+        ) : syncCount > 0 || syncing ? (
+          <div className="flex items-center gap-1 text-primary-500 mr-2" title="Syncing">
+            <RefreshCcw size={16} className={syncing ? 'animate-spin' : ''} />
+            <span className="text-xs font-bold">{syncCount}</span>
+          </div>
+        ) : null}
+
         {/* Theme toggle */}
         <button
           id="theme-toggle-btn"

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Moon, Sun, Tag, Wallet, Download, Lock, LockOpen,
-  ChevronRight, DollarSign, User, Info, Database
+  ChevronRight, DollarSign, User, Info, Database, CalendarDays
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
@@ -59,6 +59,9 @@ export default function Settings() {
   const [pinInput,     setPinInput]     = useState('');
   const [pinConfirm,   setPinConfirm]   = useState('');
   const [exporting,    setExporting]    = useState(false);
+  
+  const [showCycleEdit, setShowCycleEdit] = useState(false);
+  const [cycleInput,    setCycleInput]    = useState(settings?.budgetStartDate || 1);
 
   async function saveName() {
     if (!nameInput.trim()) return;
@@ -185,6 +188,14 @@ export default function Settings() {
           sublabel={`${settings?.currencySymbol || '₹'}${Number(settings?.monthlyBudget || 25000).toLocaleString('en-IN')}`}
           onClick={() => navigate('/budget')}
         />
+        <div className="divider my-0" />
+        <SettingRow
+          id="budget-cycle-btn"
+          icon={CalendarDays}
+          label="Budget Reset Date"
+          sublabel={`Resets on the ${settings?.budgetStartDate || 1} of every month`}
+          onClick={() => { setShowCycleEdit(true); setCycleInput(settings?.budgetStartDate || 1); }}
+        />
       </div>
 
       {/* ── Export ── */}
@@ -265,6 +276,37 @@ export default function Settings() {
             <div className="flex gap-3">
               <button onClick={() => setShowNameEdit(false)} className="btn-ghost btn-md flex-1">Cancel</button>
               <button id="save-name-btn" onClick={saveName} className="btn-primary btn-md flex-1">Save</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Cycle edit modal ── */}
+      {showCycleEdit && (
+        <div className="modal-overlay" onClick={() => setShowCycleEdit(false)}>
+          <div className="modal-content max-w-sm mx-4" onClick={e => e.stopPropagation()}>
+            <h2 className="text-lg font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Budget Cycle</h2>
+            <p className="text-sm mb-4" style={{ color: 'var(--text-muted)' }}>Enter the day of the month your budget resets (1-28).</p>
+            <input
+              id="cycle-edit-input"
+              type="number"
+              min="1" max="28"
+              value={cycleInput}
+              onChange={e => setCycleInput(e.target.value)}
+              className="input mb-4"
+              placeholder="1"
+              autoFocus
+            />
+            <div className="flex gap-3">
+              <button onClick={() => setShowCycleEdit(false)} className="btn-ghost btn-md flex-1">Cancel</button>
+              <button id="save-cycle-btn" onClick={async () => {
+                let v = parseInt(cycleInput, 10);
+                if (isNaN(v) || v < 1 || v > 28) { showToast('Must be between 1 and 28'); return; }
+                await api.settings.update('budgetStartDate', v);
+                setSettings({ budgetStartDate: v });
+                setShowCycleEdit(false);
+                showToast('Budget cycle updated ✓');
+              }} className="btn-primary btn-md flex-1">Save</button>
             </div>
           </div>
         </div>

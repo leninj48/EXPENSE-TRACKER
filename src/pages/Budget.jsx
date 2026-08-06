@@ -37,10 +37,15 @@ export default function Budget() {
   }
 
   // Daily breakdown data (rough)
-  const today = new Date().getDate();
-  const daysInMonth = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
-  const dailyAllowance = budget / daysInMonth;
-  const expectedSpend  = dailyAllowance * today;
+  const cycleStart = new Date(summary?.cycle?.startDate || new Date());
+  const cycleEnd = new Date(summary?.cycle?.endDate || new Date());
+  const todayDate = new Date();
+  
+  const daysInCycle = Math.round((cycleEnd - cycleStart) / (1000 * 60 * 60 * 24)) + 1;
+  const daysPassed = Math.max(1, Math.min(daysInCycle, Math.round((todayDate - cycleStart) / (1000 * 60 * 60 * 24)) + 1));
+
+  const dailyAllowance = budget / (daysInCycle || 30);
+  const expectedSpend  = dailyAllowance * daysPassed;
   const pace = spent <= expectedSpend ? 'On track 🎯' : 'Over pace ⚠️';
 
   return (
@@ -51,7 +56,7 @@ export default function Budget() {
         <div className="flex items-start justify-between mb-4">
           <div>
             <p className="text-white/70 text-xs uppercase tracking-wider mb-1">
-              {formatMonth(currentMonth())} Budget
+              {summary?.cycle?.label || formatMonth(currentMonth())} Budget
             </p>
             {editing ? (
               <div className="flex items-center gap-2 mt-2">
@@ -133,7 +138,7 @@ export default function Budget() {
           { label: 'Daily Allowance', value: formatCurrency(dailyAllowance, symbol), icon: Calendar, color: '#7152f3' },
           { label: 'Monthly Income', value: formatCurrency(income, symbol),         icon: TrendingDown, color: '#10b981' },
           { label: 'Expected Spend', value: formatCurrency(expectedSpend, symbol),  icon: Target, color: '#f59e0b' },
-          { label: 'Pace',           value: pace,                                    icon: TrendingDown, color: pct > (today / daysInMonth * 100) ? '#f43f5e' : '#10b981' },
+          { label: 'Pace',           value: pace,                                    icon: TrendingDown, color: pct > (daysPassed / daysInCycle * 100) ? '#f43f5e' : '#10b981' },
         ].map((s, i) => (
           <div key={i} className="card animate-fade-in" style={{ animationDelay: `${0.1 + i * 0.04}s` }}>
             <div className="flex items-center gap-2 mb-2">

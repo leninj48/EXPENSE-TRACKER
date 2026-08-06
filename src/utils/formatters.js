@@ -102,6 +102,36 @@ export function currentMonth() {
 }
 
 /**
+ * Get the start and end dates of the current budget cycle for a given date.
+ * @param {string|Date} date - The date to check
+ * @param {number} startDay - 1-28
+ * @returns {{ startDate: string, endDate: string, label: string }} 
+ */
+export function getBudgetCycle(date, startDay = 1) {
+  if (!date) return null;
+  const d = typeof date === 'string' ? parseISO(date) : date;
+  let year = d.getFullYear();
+  let month = d.getMonth();
+  const day = d.getDate();
+
+  let cycleStart, cycleEnd;
+  
+  if (day >= startDay) {
+    cycleStart = new Date(year, month, startDay);
+    cycleEnd = new Date(year, month + 1, startDay - 1);
+  } else {
+    cycleStart = new Date(year, month - 1, startDay);
+    cycleEnd = new Date(year, month, startDay - 1);
+  }
+
+  return {
+    startDate: format(cycleStart, 'yyyy-MM-dd'),
+    endDate: format(cycleEnd, 'yyyy-MM-dd'),
+    label: `${format(cycleStart, 'dd MMM')} - ${format(cycleEnd, 'dd MMM yyyy')}`
+  };
+}
+
+/**
  * Get today's date as "YYYY-MM-DD".
  */
 export function today() {

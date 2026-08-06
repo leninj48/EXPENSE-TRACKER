@@ -11,9 +11,8 @@ import {
 import { Pie, Line, Bar } from 'react-chartjs-2';
 import { useApp } from '@/context/AppContext';
 import { useTheme } from '@/context/ThemeContext';
-import api from '@/services/api';
 import { formatCurrency, formatMonth, currentMonth } from '@/utils/formatters';
-import { LoadingSpinner, SkeletonCard } from '@/components/ui/index';
+import { format } from 'date-fns';
 
 // Register Chart.js modules
 ChartJS.register(
@@ -30,26 +29,57 @@ const CHART_COLORS = [
 
 export default function Reports() {
   const { isDark } = useTheme();
-  const { categories } = useApp();
+  const { categories, expenses, income, settings } = useApp();
 
-  const [month, setMonth]       = useState(currentMonth());
-  const [report, setReport]     = useState(null);
-  const [loading, setLoading]   = useState(true);
+  const [month, setMonth] = useState(currentMonth());
 
-  useEffect(() => {
-    loadReport();
-  }, [month]);
+  // Compute report locally based on selected month + budget start date
+  const startDay = parseInt(settings?.budgetStartDate || 1, 10);
+  const [y, m] = month.split('-');
+  const year = parseInt(y, 10);
+  const mon = parseInt(m, 10) - 1; // 0-indexed
+  
+  const cycleStart = new Date(year, mon, startDay);
+  const cycleEnd = new Date(year, mon + 1, startDay - 1);
+  const startDateStr = format(cycleStart, 'yyyy-MM-dd');
+  const endDateStr = format(cycleEnd, 'yyyy-MM-dd');
 
-  async function loadReport() {
-    setLoading(true);
-    try {
-      const data = await api.reports.getMonthlyReport(month);
-      setReport(data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
+  let totalExpenses = 0;
+  let totalIncome = 0;
+  const byCategory = {};
+  const byPayment = {};
+  const dailyExpenses = {};
+  const dailyIncome = {};
+
+  expenses.forEach(r => {
+    if (r.date >= startDateStr && r.date <= endDateStr) {
+      const amt = parseFloat(r.amount) || 0;
+      totalExpenses += amt;
+      byCategory[r.category] = (byCategory[r.category] || 0) + amt;
+      byPayment[r.payment] = (byPayment[r.payment] || 0) + amt;
+      dailyExpenses[r.date] = (dailyExpenses[r.date] || 0) + amt;
     }
+  });
+
+  income.forEach(r => {
+    if (r.date >= startDateStr && r.date <= endDateStr) {
+      const amt = parseFloat(r.amount) || 0;
+      totalIncome += amt;
+      dailyIncome[r.date] = (dailyIncome[r.date] || 0) + amt;
+    }
+  });
+
+  const dailyTrend = [];
+  const daysInCycle = Math.round((cycleEnd - cycleStart) / (1000 * 60 * 60 * 24)) + 1;
+  for (let d = 0; d < daysInCycle; d++) {
+    const cur = new Date(year, mon, startDay + d);
+    const dateStr = format(cur, 'yyyy-MM-dd');
+    const dayLabel = format(cur, 'dd MMM');
+    dailyTrend.push({
+      day: dayLabel,
+      expenses: dailyExpenses[dateStr] || 0,
+      income: dailyIncome[dateStr] || 0
+    });
   }
 
   // Shared chart options
@@ -78,20 +108,7 @@ export default function Reports() {
     },
   };
 
-  if (loading) {
-    return (
-      <div className="page-container">
-        <SkeletonCard className="h-64 mb-4" />
-        <SkeletonCard className="h-48 mb-4" />
-        <SkeletonCard className="h-48" />
-      </div>
-    );
-  }
 
-  const {
-    totalExpenses = 0, totalIncome = 0,
-    byCategory = {}, byPayment = {}, dailyTrend = [],
-  } = report || {};
 
   // ── Pie chart data (category breakdown) ──────────────────────
   const catEntries = Object.entries(byCategory).sort((a, b) => b[1] - a[1]);
@@ -269,10 +286,10 @@ export default function Reports() {
         </div>
       )}
 
-      {catEntries.length === 0 && !loading && (
+      {catEntries.length === 0 && (
         <div className="card">
           <p className="text-center py-8" style={{ color: 'var(--text-muted)' }}>
-            No expense data for {formatMonth(month)}
+            No expense data for this cycle
           </p>
         </div>
       )}

@@ -80,7 +80,7 @@ export default function Dashboard() {
       <div className="flex items-center justify-between mb-5">
         <div>
           <p className="text-sm font-medium" style={{ color: 'var(--text-muted)' }}>
-            {formatMonth(currentMonth())}
+            {summary?.cycle?.label || formatMonth(currentMonth())}
           </p>
           <p className="text-xl font-bold font-display" style={{ color: 'var(--text-primary)' }}>
             Hi, {settings?.userName || 'there'} 👋
