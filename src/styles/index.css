@@ -232,7 +232,7 @@
   .page-container {
     @apply w-full max-w-lg mx-auto px-4 py-4;
     /* Account for bottom nav + iOS safe area */
-    padding-bottom: calc(var(--bottom-nav-height) + 1.5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--bottom-nav-height) + 1.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   /* ── Section Header ── */
@@ -302,7 +302,7 @@
            bg-gradient-primary text-white transition-all duration-200
            active:scale-90 hover:scale-105;
     box-shadow: var(--shadow-fab);
-    bottom: calc(var(--bottom-nav-height) + 1.25rem + env(safe-area-inset-bottom));
+    bottom: calc(var(--bottom-nav-height) + 1.25rem + env(safe-area-inset-bottom, 0px));
     right: 1.25rem;
   }
 
@@ -319,8 +319,8 @@
   /* ── Bottom Nav ── */
   .bottom-nav {
     @apply fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around;
-    height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
-    padding-bottom: env(safe-area-inset-bottom);
+    height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
     background-color: var(--bg-nav);
     border-top: 1px solid var(--border-color);
     box-shadow: var(--shadow-nav);
@@ -337,8 +337,8 @@
 /* ── Utility Layer ── */
 @layer utilities {
   /* Safe area helpers */
-  .safe-top    { padding-top:    env(safe-area-inset-top); }
-  .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+  .safe-top    { padding-top:    env(safe-area-inset-top, 0px); }
+  .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
 
   /* Gradient text */
   .text-gradient {
